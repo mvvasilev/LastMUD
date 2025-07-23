@@ -17,6 +17,8 @@ var handlers = map[data.Command]handler{
 	data.CommandQuit:     handleQuit,
 	data.CommandRegister: handleRegister,
 	data.CommandLogin:    handleLogin,
+	data.CommandLook:     handleLook,
+	data.CommandMove:     handleMove,
 }
 
 func handleSay(w *ecs.World, _ time.Duration, player ecs.Entity, args data.ArgsMap) (err error) {
@@ -91,7 +93,7 @@ func handleRegister(w *ecs.World, delta time.Duration, player ecs.Entity, args d
 		return
 	}
 
-	// TODO: Validate username doesn't exist already
+	// TODO: Validate username doesn't exist already ( Need auth service, gRPC etc. )
 
 	encryptedPassword, err := bcrypt.GenerateFromPassword([]byte(accountPassword), bcrypt.DefaultCost)
 
@@ -121,5 +123,95 @@ func handleRegister(w *ecs.World, delta time.Duration, player ecs.Entity, args d
 }
 
 func handleLogin(w *ecs.World, delta time.Duration, player ecs.Entity, args data.ArgsMap) (err error) {
+	// TODO: Need auth service ( gRPC, etc. )
+	return
+}
+
+func handleLook(w *ecs.World, delta time.Duration, player ecs.Entity, args data.ArgsMap) (err error) {
+	room, ok := ecs.GetComponent[data.InRoomComponent](w, player)
+
+	if !ok {
+		world.SendMessageToPlayer(w, player, "You are not currently in any room")
+		return
+	}
+
+	roomName, _ := ecs.GetComponent[data.NameComponent](w, room.Room)
+	roomDesc, _ := ecs.GetComponent[data.DescriptionComponent](w, room.Room)
+
+	world.SendMessageToPlayer(w, player, "Current Room: "+roomName.Name)
+	world.SendMessageToPlayer(w, player, "Description: "+roomDesc.Description)
+
+	return
+}
+
+func handleMove(w *ecs.World, delta time.Duration, player ecs.Entity, args data.ArgsMap) (err error) {
+	direction, ok := args[data.ArgDirection]
+
+	if !ok {
+		return createCommandError("No valid direction provided")
+	}
+
+	room, ok := ecs.GetComponent[data.InRoomComponent](w, player)
+
+	if !ok {
+		world.SendMessageToPlayer(w, player, "You are not currently in any room")
+		return
+	}
+
+	roomNeighbors, ok := ecs.GetComponent[data.NeighborsComponent](w, room.Room)
+
+	if !ok {
+		world.SendMessageToPlayer(w, player, "Looking around, you realize that there is no direction you can move in. You are stuck here.")
+		return
+	}
+
+	// TODO: This is stupid, replace with a map
+	switch direction.Value {
+	case data.DirectionUp:
+		if roomNeighbors.Up == ecs.NilEntity() {
+			world.SendMessageToPlayer(w, player, "That way is blocked!")
+			return
+		} else {
+			world.MovePlayerToRoom(w, player, roomNeighbors.Up)
+		}
+	case data.DirectionDown:
+		if roomNeighbors.Down == ecs.NilEntity() {
+			world.SendMessageToPlayer(w, player, "That way is blocked!")
+			return
+		} else {
+			world.MovePlayerToRoom(w, player, roomNeighbors.Down)
+		}
+	case data.DirectionWest:
+		if roomNeighbors.West == ecs.NilEntity() {
+			world.SendMessageToPlayer(w, player, "That way is blocked!")
+			return
+		} else {
+			world.MovePlayerToRoom(w, player, roomNeighbors.West)
+		}
+	case data.DirectionEast:
+		if roomNeighbors.East == ecs.NilEntity() {
+			world.SendMessageToPlayer(w, player, "That way is blocked!")
+			return
+		} else {
+			world.MovePlayerToRoom(w, player, roomNeighbors.East)
+		}
+	case data.DirectionNorth:
+		if roomNeighbors.North == ecs.NilEntity() {
+			world.SendMessageToPlayer(w, player, "That way is blocked!")
+			return
+		} else {
+			world.MovePlayerToRoom(w, player, roomNeighbors.North)
+		}
+	case data.DirectionSouth:
+		if roomNeighbors.South == ecs.NilEntity() {
+			world.SendMessageToPlayer(w, player, "That way is blocked!")
+			return
+		} else {
+			world.MovePlayerToRoom(w, player, roomNeighbors.South)
+		}
+	default:
+		world.SendMessageToPlayer(w, player, "You can't move there!")
+	}
+
 	return
 }

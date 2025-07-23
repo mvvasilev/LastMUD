@@ -71,6 +71,46 @@ var parsers = map[data.Command]commandParser{
 
 		return
 	},
+	data.CommandLook: func(tokens []data.Token) (matches bool, args data.ArgsMap) {
+		matches = len(tokens) >= 1
+		matches = matches && gameutils.OneOf(tokens[0].Lexeme, "look")
+
+		return
+	},
+	data.CommandMove: func(tokens []data.Token) (matches bool, args data.ArgsMap) {
+		matches = len(tokens) >= 1
+		matches = matches && gameutils.OneOf(tokens[0].Lexeme, "move", "walk", "run", "go")
+
+		if !matches {
+			return
+		}
+
+		dirName := tokens[1].Lexeme
+		var direction data.Direction
+
+		switch dirName {
+		case "e", "east":
+			direction = data.DirectionEast
+		case "w", "west":
+			direction = data.DirectionWest
+		case "n", "north":
+			direction = data.DirectionNorth
+		case "s", "south":
+			direction = data.DirectionSouth
+		case "u", "up":
+			direction = data.DirectionUp
+		case "d", "down":
+			direction = data.DirectionDown
+		default:
+			return false, args
+		}
+
+		args = data.ArgsMap{
+			data.ArgDirection: {Value: direction},
+		}
+
+		return
+	},
 }
 
 func ParseCommand(tokens ...data.Token) (cmd data.Command, args data.ArgsMap, ok bool) {

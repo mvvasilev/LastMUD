@@ -5,7 +5,7 @@ import (
 )
 
 type PasswordComponent struct {
-	EncryptedPassword []byte
+	EncryptedPassword []byte `json:"encrypted_password"`
 }
 
 func (pc PasswordComponent) Type() ecs.ComponentType {

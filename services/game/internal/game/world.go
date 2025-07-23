@@ -12,7 +12,7 @@ type World struct {
 
 func CreateGameWorld() (gw *World) {
 	gw = &World{
-		World: ecs.CreateWorld(),
+		World: ecs.NewWorld(),
 	}
 
 	defineRooms(gw.World)

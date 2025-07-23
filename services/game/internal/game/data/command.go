@@ -69,6 +69,7 @@ const (
 	ArgMessageContent  ArgName = "messageContent"
 	ArgAccountName     ArgName = "accountName"
 	ArgAccountPassword ArgName = "accountPassword"
+	ArgDirection       ArgName = "direction"
 )
 
 type Arg struct {
@@ -93,6 +94,8 @@ const (
 	CommandQuit             = "quit"
 	CommandLogin            = "login"
 	CommandRegister         = "register"
+	CommandLook             = "look"
+	CommandMove             = "move"
 )
 
 type CommandComponent struct {

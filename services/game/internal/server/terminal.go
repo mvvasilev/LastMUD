@@ -3,6 +3,7 @@ package server
 import (
 	"bufio"
 	"bytes"
+	"code.haedhutner.dev/mvv/LastMUD/shared/ansiutils"
 	"code.haedhutner.dev/mvv/LastMUD/shared/log"
 	"context"
 	"encoding/binary"
@@ -26,11 +27,6 @@ func (te *termError) Error() string {
 	return te.err
 }
 
-// NAWS ( RFC 1073 ):
-//   - Server -> Client: IAC DO NAWS
-//   - Client -> Server: IAC WILL NAWS
-//   - Client -> Server: IAC SB NAWS 0 <width> 0 <height> IAC SE
-//
 // ECHO ( RFC 857 )
 //   - Server -> Client: IAC WILL ECHO
 //   - Client -> Server: IAC DO ECHO
@@ -76,26 +72,12 @@ func telnetByteToString(telnetByte byte) string {
 		return "ECHO"
 	case SUPPRESSGOAHEAD:
 		return "SUPPRESS-GO-AHEAD"
-	case NAWS:
-		return "NAWS"
 	case LINEMODE:
 		return "LINEMODE"
 	default:
 		return fmt.Sprintf("%02X", telnetByte)
 	}
 }
-
-const (
-	ClearScreen           = "\x1b[2J"
-	ClearLine             = "\x1b[K"
-	MoveCursorStartOfLine = "\x1b[G"
-	SaveCursorPosition    = "\x1b[s"
-	RestoreCursorPosition = "\x1b[u"
-	ScrollUp              = "\x1b[1S"
-	MoveCursorUpOne       = "\x1b[1A"
-	MoveCursorRightOne    = "\x1b[1C"
-	MoveCursorLeftOne     = "\x1b[1D"
-)
 
 type VirtualTerm struct {
 	ctx context.Context
@@ -136,12 +118,24 @@ func CreateVirtualTerm(ctx context.Context, wg *sync.WaitGroup, timeout func(t t
 	}
 
 	err = term.sendWillSuppressGA()
-	err = term.sendWillEcho()
-	err = term.sendDisableLinemode()
-	err = term.sendNAWSNegotiationRequest()
 
 	if err != nil {
 		log.Error(err)
+		return
+	}
+
+	err = term.sendWillEcho()
+
+	if err != nil {
+		log.Error(err)
+		return
+	}
+
+	err = term.sendDisableLinemode()
+
+	if err != nil {
+		log.Error(err)
+		return
 	}
 
 	wg.Add(2)
@@ -229,8 +223,8 @@ func (term *VirtualTerm) listen() {
 			term.buffer.WriteByte(b)
 		}
 
-		term.writer.Write([]byte(ClearLine))
-		term.writer.Write([]byte(MoveCursorStartOfLine))
+		term.writer.Write([]byte(ansiutils.ClearLine))
+		term.writer.Write([]byte(ansiutils.MoveCursorStartOfLine))
 		term.writer.Write([]byte("> "))
 		term.writer.Write(term.buffer.Bytes())
 	}
@@ -253,8 +247,8 @@ func (term *VirtualTerm) send() {
 		select {
 		case write := <-term.writes:
 			for _, w := range term.formatOutput(write) {
-				term.writer.Write([]byte(MoveCursorStartOfLine))
-				term.writer.Write([]byte(ClearLine))
+				term.writer.Write([]byte(ansiutils.MoveCursorStartOfLine))
+				term.writer.Write([]byte(ansiutils.ClearLine))
 				term.writer.Write([]byte(w))
 				term.writer.Write([]byte("\r\n"))
 			}
@@ -295,7 +289,7 @@ func (term *VirtualTerm) sendDisableLinemode() (err error) {
 }
 
 func (term *VirtualTerm) sendClear() (err error) {
-	_, err = term.writer.Write([]byte(ClearScreen))
+	_, err = term.writer.Write([]byte(ansiutils.ClearScreen))
 	return
 }
 
@@ -385,23 +379,18 @@ func (term *VirtualTerm) shouldStop() bool {
 
 func (term *VirtualTerm) formatOutput(output []byte) []string {
 	return []string{string(output)}
-
-	// TODO
-	//strText := string(output)
+	//words := bytes.Split(output, []byte(" "))
 	//
-	//strText = strings.ReplaceAll(strText, "\n", " ")
-	//words := strings.Fields(strText)
+	//return func(yield func(string) bool) {
+	//	for _, v := range words {
 	//
-	//var lines [][]string
+	//		if lineLen+len(v) > term.width {
 	//
-	//for _, word := range words {
+	//		}
 	//
-	//	//if len(line)+len(word) > term.width {
-	//	//	lines = append(lines, line)
-	//	//} else {
-	//	//	line += " " + word
-	//	//}
+	//		if !yield(line) {
+	//			return
+	//		}
+	//	}
 	//}
-	//
-	//return lines
 }

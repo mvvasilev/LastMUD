@@ -12,7 +12,7 @@ func (c IsRoomComponent) Type() ecs.ComponentType {
 }
 
 type NeighborsComponent struct {
-	North, South, East, West ecs.Entity
+	North, South, East, West, Up, Down ecs.Entity
 }
 
 func (c NeighborsComponent) Type() ecs.ComponentType {

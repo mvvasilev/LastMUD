@@ -50,7 +50,7 @@ func TestSystemExecution(t *testing.T) {
 		return nil
 	})
 
-	world := CreateWorld()
+	world := NewWorld()
 	RegisterSystem(world, s)
 	world.Tick(time.Millisecond)
 
@@ -58,7 +58,7 @@ func TestSystemExecution(t *testing.T) {
 }
 
 func TestWorldComponentLifecycle(t *testing.T) {
-	world := CreateWorld()
+	world := NewWorld()
 	entity := NewEntity()
 	comp := TestComponent{"value"}
 
@@ -73,7 +73,7 @@ func TestWorldComponentLifecycle(t *testing.T) {
 }
 
 func TestWorldResourceManagement(t *testing.T) {
-	world := CreateWorld()
+	world := NewWorld()
 	resourceKey := Resource("test_resource")
 	value := "some data"
 
@@ -88,7 +88,7 @@ func TestWorldResourceManagement(t *testing.T) {
 }
 
 func TestEntityDeletion(t *testing.T) {
-	world := CreateWorld()
+	world := NewWorld()
 	entity := NewEntity()
 	comp := TestComponent{"remove me"}
 	SetComponent(world, entity, comp)
@@ -99,7 +99,7 @@ func TestEntityDeletion(t *testing.T) {
 }
 
 func TestIterateEntitiesWithComponent(t *testing.T) {
-	world := CreateWorld()
+	world := NewWorld()
 	entities := []Entity{
 		NewEntity(),
 		NewEntity(),
@@ -118,7 +118,7 @@ func TestIterateEntitiesWithComponent(t *testing.T) {
 }
 
 func TestQueryEntitiesWithComponent(t *testing.T) {
-	world := CreateWorld()
+	world := NewWorld()
 	match := NewEntity()
 	nonMatch := NewEntity()
 	SetComponent(world, match, TestComponent{"match"})
@@ -141,7 +141,7 @@ type SecondComponent struct{ Flag bool }
 func (SecondComponent) Type() ComponentType { return 2 }
 
 func TestFindEntitiesWithComponents(t *testing.T) {
-	world := CreateWorld()
+	world := NewWorld()
 	entity1 := NewEntity()
 	entity2 := NewEntity()
 

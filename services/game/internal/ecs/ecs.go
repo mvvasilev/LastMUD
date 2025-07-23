@@ -1,7 +1,6 @@
 package ecs
 
 import (
-	"code.haedhutner.dev/mvv/LastMUD/services/game/internal/gameutils"
 	"code.haedhutner.dev/mvv/LastMUD/shared/log"
 	"iter"
 	"maps"
@@ -57,7 +56,7 @@ func (cs *ComponentStorage) Entities() iter.Seq[Entity] {
 	return maps.Keys(cs.storage)
 }
 
-func queryComponents(cs *ComponentStorage, query func(comp Component) bool) iter.Seq[Entity] {
+func (cs *ComponentStorage) queryComponents(query func(comp Component) bool) iter.Seq[Entity] {
 	return func(yield func(Entity) bool) {
 		for k, v := range cs.storage {
 			if !query(v) {
@@ -122,7 +121,7 @@ type World struct {
 	resources        map[Resource]any
 }
 
-func CreateWorld() (world *World) {
+func NewWorld() (world *World) {
 	world = &World{
 		systems:          []*System{},
 		componentsByType: map[ComponentType]*ComponentStorage{},
@@ -206,6 +205,10 @@ func DeleteComponent[T Component](world *World, entity Entity) {
 	storage.Delete(entity)
 }
 
+func GetComponentStorageByType(world *World, compType ComponentType) (compStorage *ComponentStorage) {
+	return world.componentsByType[compType]
+}
+
 func GetComponentStorage[T Component](world *World) (compStorage *ComponentStorage) {
 	var zero T
 
@@ -215,71 +218,6 @@ func GetComponentStorage[T Component](world *World) (compStorage *ComponentStora
 	registerComponent(world, compType)
 
 	return world.componentsByType[compType]
-}
-
-func IterateEntitiesWithComponent[T Component](world *World) iter.Seq[Entity] {
-	storage := GetComponentStorage[T](world)
-
-	return storage.Entities()
-}
-
-func QueryEntitiesWithComponent[T Component](world *World, query func(comp T) bool) iter.Seq[Entity] {
-	storage := GetComponentStorage[T](world)
-
-	return queryComponents(storage, func(comp Component) bool {
-		val, ok := comp.(T)
-
-		// Cast unsuccessful, assume failure
-		if !ok {
-			return false
-		}
-
-		return query(val)
-	})
-}
-
-func QueryFirstEntityWithComponent[T Component](world *World, query func(comp T) bool) Entity {
-	for entity := range QueryEntitiesWithComponent(world, query) {
-		return entity
-	}
-
-	return NilEntity()
-}
-
-func FindEntitiesWithComponents(world *World, componentTypes ...ComponentType) (entities []Entity) {
-	entities = []Entity{}
-
-	isFirst := true
-
-	for _, compType := range componentTypes {
-		// If we've gone through at least one component, and we have an empty result already, return it
-		if !isFirst && len(entities) == 0 {
-			return
-		}
-
-		storage, ok := world.componentsByType[compType]
-
-		// If we can't find the storage for this component, then it hasn't been used yet.
-		// Therefore, no entity could have all components requested. Return empty.
-		if !ok {
-			return []Entity{}
-		}
-
-		// For the first component, simply add all entities to the array
-		if isFirst {
-			for entity := range storage.Entities() {
-				entities = append(entities, entity)
-			}
-
-			isFirst = false
-			continue
-		}
-
-		// For later components, intersect
-		entities = gameutils.IntersectSliceWithIterator(entities, storage.Entities())
-	}
-
-	return entities
 }
 
 func RegisterSystem(world *World, s *System) {
